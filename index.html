@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[역사] 훈민정음 탄생 비밀</title>
+<style>
+  :root {
+    --bg: #14213d;
+    --bg2: #1c2c50;
+    --paper: #f6efe0;
+    --ink: #f6efe0;
+    --muted: #a9b4cc;
+    --gold: #f2b84b;
+    --red: #e0644f;
+    --green: #5cc28a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    background: radial-gradient(ellipse at 30% 20%, var(--bg2), var(--bg) 70%);
+    color: var(--ink);
+    user-select: none;
+  }
+  .deck { position: relative; width: 100vw; height: 100vh; }
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    padding: 6vh 8vw 12vh;
+    text-align: center;
+    opacity: 0; pointer-events: none;
+    transform: translateX(4vw);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+  }
+  .slide.active { opacity: 1; pointer-events: auto; transform: none; }
+  .slide.prev { transform: translateX(-4vw); }
+
+  .tag {
+    display: inline-block;
+    font-size: clamp(1rem, 2vw, 1.6rem);
+    color: var(--gold);
+    border: 2px solid var(--gold);
+    border-radius: 999px;
+    padding: 0.2em 0.9em;
+    margin-bottom: 3vh;
+    letter-spacing: 0.05em;
+  }
+  h1 { font-size: clamp(3rem, 8vw, 7.5rem); line-height: 1.15; letter-spacing: -0.03em; }
+  h2 { font-size: clamp(2.2rem, 5vw, 4.5rem); line-height: 1.2; margin-bottom: 5vh; letter-spacing: -0.02em; }
+  .lead { font-size: clamp(1.4rem, 2.8vw, 2.6rem); color: var(--muted); margin-top: 3vh; line-height: 1.5; }
+  .big-hanja { font-size: clamp(1.6rem, 3vw, 2.6rem); color: var(--gold); margin-top: 2vh; letter-spacing: 0.3em; }
+  em { font-style: normal; color: var(--gold); }
+
+  /* 연표 */
+  .timeline { display: flex; gap: 6vw; align-items: stretch; }
+  .year-card {
+    background: rgba(255,255,255,0.06);
+    border: 2px solid rgba(255,255,255,0.12);
+    border-radius: 3vh;
+    padding: 5vh 4vw;
+    min-width: 28vw;
+  }
+  .year { font-size: clamp(3.5rem, 9vw, 8rem); font-weight: 800; color: var(--gold); line-height: 1; font-variant-numeric: tabular-nums; }
+  .year-label { font-size: clamp(1.8rem, 3.6vw, 3.2rem); font-weight: 700; margin-top: 2vh; }
+  .year-desc { font-size: clamp(1.1rem, 2vw, 1.8rem); color: var(--muted); margin-top: 1vh; }
+  .arrow { align-self: center; font-size: clamp(2rem, 5vw, 4rem); color: var(--muted); }
+
+  /* 숫자 비교 */
+  .count-row { display: flex; gap: 8vw; align-items: center; }
+  .count { font-size: clamp(6rem, 16vw, 14rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .count.old { color: var(--muted); }
+  .count.now { color: var(--gold); }
+  .count-label { font-size: clamp(1.4rem, 2.6vw, 2.4rem); margin-top: 1vh; }
+  .lost { margin-top: 5vh; font-size: clamp(1.3rem, 2.4vw, 2.2rem); color: var(--muted); }
+  .lost b { color: var(--ink); font-size: 1.3em; letter-spacing: 0.3em; margin-left: 0.3em; }
+
+  /* 글자 카드 */
+  .letters { display: flex; gap: 2.5vw; flex-wrap: wrap; justify-content: center; }
+  .letter {
+    background: var(--paper);
+    color: #1f2a44;
+    border-radius: 2.5vh;
+    width: clamp(120px, 15vw, 240px);
+    padding: 3vh 1vw 2.5vh;
+    box-shadow: 0 1.5vh 4vh rgba(0,0,0,0.3);
+  }
+  .letter .ch { font-size: clamp(4rem, 9vw, 8rem); font-weight: 800; line-height: 1; }
+  .letter .src { font-size: clamp(1rem, 1.8vw, 1.6rem); margin-top: 1.5vh; font-weight: 700; color: #8a3b2c; }
+  .letter .how { font-size: clamp(0.85rem, 1.3vw, 1.15rem); margin-top: 0.8vh; color: #5a6178; line-height: 1.35; }
+  .letters.vowels .letter { width: clamp(160px, 20vw, 320px); }
+
+  /* 퀴즈 */
+  .q { font-size: clamp(2rem, 4.6vw, 4.2rem); line-height: 1.3; margin-bottom: 6vh; font-weight: 800; }
+  .choices { display: flex; gap: 4vw; }
+  .choice {
+    font: inherit;
+    font-size: clamp(2rem, 4.5vw, 4rem);
+    font-weight: 800;
+    color: var(--ink);
+    background: rgba(255,255,255,0.07);
+    border: 4px solid rgba(255,255,255,0.2);
+    border-radius: 3vh;
+    padding: 4vh 5vw;
+    min-width: 30vw;
+    transition: all 0.4s ease;
+  }
+  .choice .num { display: block; font-size: 0.45em; color: var(--muted); margin-bottom: 1vh; }
+  .revealed .choice.correct {
+    background: var(--green); border-color: var(--green); color: #0d2a1b;
+    transform: scale(1.08);
+  }
+  .revealed .choice.correct .num { color: #0d2a1b; }
+  .revealed .choice.wrong { opacity: 0.3; }
+  .reveal-btn {
+    margin-top: 6vh;
+    font: inherit;
+    font-size: clamp(1.3rem, 2.4vw, 2.2rem);
+    font-weight: 800;
+    background: var(--gold);
+    color: #14213d;
+    border: none;
+    border-radius: 999px;
+    padding: 1.6vh 4vw;
+    cursor: pointer;
+    box-shadow: 0 0.8vh 0 #b98426;
+  }
+  .reveal-btn:active { transform: translateY(0.6vh); box-shadow: 0 0.2vh 0 #b98426; }
+  .answer-note {
+    margin-top: 4vh;
+    font-size: clamp(1.2rem, 2.3vw, 2.1rem);
+    line-height: 1.5;
+    color: var(--ink);
+    max-height: 0; overflow: hidden; opacity: 0;
+    transition: opacity 0.5s ease 0.3s, max-height 0.5s ease;
+  }
+  .revealed .answer-note { max-height: 30vh; opacity: 1; }
+  .revealed .reveal-btn { display: none; }
+
+  /* 하단 바 */
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 2vh 3vw;
+    font-size: clamp(0.9rem, 1.4vw, 1.2rem);
+    color: var(--muted);
+    z-index: 10;
+  }
+  .nav { display: flex; gap: 1vw; }
+  .nav button {
+    font: inherit; color: var(--ink);
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 999px;
+    padding: 0.6em 1.2em;
+    cursor: pointer;
+  }
+  .nav button:hover { background: rgba(255,255,255,0.16); }
+  .nav button:disabled { opacity: 0.3; cursor: default; }
+  .progress { position: fixed; left: 0; top: 0; height: 0.6vh; background: var(--gold); transition: width 0.4s ease; z-index: 10; }
+  .bar.hide { opacity: 0; transition: opacity 0.6s; }
+
+  /* ===== 표지 모션그래픽 ===== */
+  .intro { overflow: hidden; }
+  .intro-content { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; }
+  .intro .title { display: flex; flex-direction: column; align-items: center; gap: 0.05em; }
+  .intro .row { display: flex; }
+  .intro .row.gold { color: var(--gold); }
+  .intro .c { display: inline-block; opacity: 0; }
+  .intro .c.sp { width: 0.35em; }
+  .intro .tag, .intro .big-hanja, .intro .lead { opacity: 0; }
+  .intro .underline {
+    width: 0; height: 0.8vh; border-radius: 1vh;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin-top: 2vh;
+  }
+
+  /* 흩어진 자모가 가운데로 모여드는 효과 */
+  .burst, .ambient { position: absolute; inset: 0; pointer-events: none; }
+  .burst span, .ambient span {
+    position: absolute; left: 50%; top: 50%;
+    font-weight: 800; line-height: 1;
+    transform: translate(-50%, -50%);
+    opacity: 0;
+  }
+  .burst span { color: var(--paper); font-size: var(--s); }
+  .ambient span { color: var(--gold); font-size: var(--s); left: var(--l); top: var(--t); }
+
+  .ring {
+    position: absolute; left: 50%; top: 50%;
+    width: 10vmin; height: 10vmin;
+    border: 0.5vmin solid var(--gold);
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0; z-index: 1; pointer-events: none;
+  }
+
+  .intro.play .burst span { animation: gather 1.5s cubic-bezier(.55,0,.35,1) var(--d) forwards; }
+  .intro.play .ring { animation: shock 1.1s ease-out 1.45s forwards; }
+  .intro.play .ring.r2 { animation-delay: 1.65s; border-color: var(--paper); }
+  .intro.play .tag { animation: fadeDown 0.7s ease 1.7s forwards; }
+  .intro.play .c { animation: charIn 0.8s cubic-bezier(.2,.9,.3,1.3) forwards; animation-delay: calc(1.8s + var(--i) * 0.12s); }
+  .intro.play .underline { animation: draw 0.9s ease 2.9s forwards; }
+  .intro.play .big-hanja { animation: hanja 1.4s ease 3.1s forwards; }
+  .intro.play .lead { animation: fadeUp 0.9s ease 3.6s forwards; }
+  .intro.play .ambient span { animation: appear 1.5s ease calc(3.2s + var(--d)) forwards, drift var(--dur) ease-in-out calc(3.2s + var(--d)) infinite alternate; }
+
+  @keyframes gather {
+    0%   { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--r)) scale(1); opacity: 0; }
+    25%  { opacity: 0.9; }
+    85%  { opacity: 0.9; }
+    100% { transform: translate(-50%, -50%) rotate(0deg) scale(0.1); opacity: 0; }
+  }
+  @keyframes shock {
+    0%   { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(18); opacity: 0; }
+  }
+  @keyframes charIn {
+    0%   { opacity: 0; transform: translateY(0.4em) scale(1.6); filter: blur(14px); }
+    100% { opacity: 1; transform: none; filter: blur(0); }
+  }
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-2vh); } to { opacity: 1; transform: none; } }
+  @keyframes fadeUp   { from { opacity: 0; transform: translateY(2vh); }  to { opacity: 1; transform: none; } }
+  @keyframes draw     { from { width: 0; } to { width: min(60vw, 700px); } }
+  @keyframes hanja    { from { opacity: 0; letter-spacing: 1.5em; } to { opacity: 1; letter-spacing: 0.3em; } }
+  @keyframes appear   { to { opacity: var(--o); } }
+  @keyframes drift {
+    from { transform: translate(-50%, -50%) rotate(-8deg); }
+    to   { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(8deg); }
+  }
+
+  /* ===== 입장 폼 ===== */
+  .entry { display: flex; gap: 1vw; margin-top: 4vh; opacity: 0; }
+  .intro.play .entry { animation: fadeUp 0.9s ease 4.1s forwards; }
+  .entry input, .entry button {
+    font: inherit; font-size: clamp(1.1rem, 2vw, 1.8rem);
+    border-radius: 999px; padding: 0.5em 1em; border: 2px solid rgba(255,255,255,0.25);
+  }
+  .entry input { background: rgba(255,255,255,0.08); color: var(--ink); outline: none; }
+  .entry input:focus { border-color: var(--gold); }
+  .entry input::placeholder { color: var(--muted); }
+  #stuNum { width: 6.5em; text-align: center; }
+  #stuName { width: 9em; }
+  .entry button { background: var(--gold); color: #14213d; font-weight: 800; border-color: var(--gold); cursor: pointer; }
+  .entry-msg { margin-top: 1.5vh; min-height: 1.5em; font-size: clamp(1rem, 1.8vw, 1.5rem); color: var(--gold); }
+  .entry.entered { display: none; }
+  .who {
+    position: fixed; top: 2vh; right: 3vw; z-index: 10;
+    font-size: clamp(0.9rem, 1.4vw, 1.2rem); color: var(--muted);
+  }
+
+  /* ===== 퀴즈 제출 ===== */
+  .choice { cursor: pointer; }
+  .choice:hover:not(:disabled) { border-color: var(--gold); }
+  .choice.mine { border-color: var(--gold); box-shadow: 0 0 0 0.6vh rgba(242,184,75,0.35); }
+  .choice:disabled { cursor: default; }
+  .submit-msg { margin-top: 3vh; min-height: 1.5em; font-size: clamp(1.1rem, 2vw, 1.8rem); color: var(--muted); }
+  .submit-msg.ok { color: var(--green); }
+  .submit-msg.err { color: var(--red); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .intro.play * { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<div class="deck" id="deck">
+
+  <!-- 1. 표지 (모션그래픽) -->
+  <section class="slide intro" id="intro">
+    <div class="ambient" id="ambient"></div>
+    <div class="burst" id="burst"></div>
+    <div class="ring"></div>
+    <div class="ring r2"></div>
+    <div class="intro-content">
+      <div class="tag">역사</div>
+      <h1 class="title">
+        <span class="row"><span class="c">훈</span><span class="c">민</span><span class="c">정</span><span class="c">음</span></span>
+        <span class="row gold"><span class="c">탄</span><span class="c">생</span><span class="c sp"> </span><span class="c">비</span><span class="c">밀</span></span>
+      </h1>
+      <div class="underline"></div>
+      <div class="big-hanja">訓民正音</div>
+      <p class="lead">백성을 가르치는 바른 소리</p>
+      <form class="entry" id="entryForm" autocomplete="off">
+        <input id="stuNum" type="number" inputmode="numeric" min="1" max="99" placeholder="번호" required>
+        <input id="stuName" type="text" maxlength="20" placeholder="이름" required>
+        <button type="submit">입장하기</button>
+      </form>
+      <p class="entry-msg" id="entryMsg"></p>
+    </div>
+  </section>
+
+  <!-- 2. 창제와 반포 -->
+  <section class="slide">
+    <h2>세종대왕이 만든 우리 글자</h2>
+    <div class="timeline">
+      <div class="year-card">
+        <div class="year">1443</div>
+        <div class="year-label">창제</div>
+        <div class="year-desc">글자를 만들었어요</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="year-card">
+        <div class="year">1446</div>
+        <div class="year-label">반포</div>
+        <div class="year-desc">온 나라에 널리 알렸어요</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 28자 → 24자 -->
+  <section class="slide">
+    <h2>글자 수는 몇 개일까?</h2>
+    <div class="count-row">
+      <div>
+        <div class="count old">28</div>
+        <div class="count-label">처음 만들 때</div>
+      </div>
+      <div class="arrow">→</div>
+      <div>
+        <div class="count now">24</div>
+        <div class="count-label">지금 쓰는 글자</div>
+      </div>
+    </div>
+    <p class="lost">지금은 쓰지 않는 네 글자 <b>ㆍㆁㆆㅿ</b></p>
+  </section>
+
+  <!-- 4. 자음 -->
+  <section class="slide">
+    <h2>자음 기본자는 <em>발음 기관</em>의 모양</h2>
+    <div class="letters">
+      <div class="letter"><div class="ch">ㄱ</div><div class="src">혀뿌리</div><div class="how">혀뿌리가 목구멍을 막는 모양</div></div>
+      <div class="letter"><div class="ch">ㄴ</div><div class="src">혀끝</div><div class="how">혀끝이 윗잇몸에 닿는 모양</div></div>
+      <div class="letter"><div class="ch">ㅁ</div><div class="src">입</div><div class="how">입의 모양</div></div>
+      <div class="letter"><div class="ch">ㅅ</div><div class="src">이</div><div class="how">이의 모양</div></div>
+      <div class="letter"><div class="ch">ㅇ</div><div class="src">목구멍</div><div class="how">목구멍의 모양</div></div>
+    </div>
+  </section>
+
+  <!-- 5. 모음 -->
+  <section class="slide">
+    <h2>모음은 <em>하늘 · 땅 · 사람</em></h2>
+    <div class="letters vowels">
+      <div class="letter"><div class="ch">·</div><div class="src">하늘</div><div class="how">둥근 하늘</div></div>
+      <div class="letter"><div class="ch">ㅡ</div><div class="src">땅</div><div class="how">평평한 땅</div></div>
+      <div class="letter"><div class="ch">ㅣ</div><div class="src">사람</div><div class="how">서 있는 사람</div></div>
+    </div>
+    <p class="lead">세 글자를 합쳐서 ㅏ ㅓ ㅗ ㅜ … 를 만들어요</p>
+  </section>
+
+  <!-- 6. 퀴즈 -->
+  <section class="slide" id="quiz">
+    <div class="tag">QUIZ</div>
+    <p class="q">한글날 <em>10월 9일</em>은<br>어느 날을 기준으로 정했을까요?</p>
+    <div class="choices" id="choices">
+      <button class="choice wrong" data-answer="창제일"><span class="num">①</span>창제일</button>
+      <button class="choice correct" data-answer="반포일"><span class="num">②</span>반포일</button>
+    </div>
+    <p class="submit-msg" id="submitMsg">답을 눌러 제출하세요</p>
+    <button class="reveal-btn" id="revealBtn">정답 공개</button>
+    <p class="answer-note">정답은 <em>반포일</em>!<br>1446년 훈민정음을 세상에 널리 알린 날을 기념해요.</p>
+  </section>
+
+</div>
+
+<div class="bar" id="bar">
+  <span id="counter"></span>
+  <div class="nav">
+    <button id="prevBtn">◀ 이전</button>
+    <button id="nextBtn">다음 ▶</button>
+    <button id="fsBtn">전체 화면</button>
+  </div>
+</div>
+
+<div class="who" id="who"></div>
+
+<script>
+  // ★ Apps Script 웹 앱 배포 후 받은 주소(…/exec)를 따옴표 안에 붙여 넣으세요.
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwx-_Z6686jWhB_1MPsLrSxQj-Gst8hQ-h2zQPvpipIQi1AJMoNGszJ6VTbdR5Dp3IJ4g/exec';
+  const QUIZ_TITLE = '한글날 기준(창제일/반포일)';
+
+  const slides = [...document.querySelectorAll('.slide')];
+  const counter = document.getElementById('counter');
+  const progress = document.getElementById('progress');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const quiz = document.getElementById('quiz');
+  const bar = document.getElementById('bar');
+  let i = 0;
+
+  // ===== 표지 모션그래픽 준비 =====
+  const intro = document.getElementById('intro');
+  const JAMO = ['ㄱ','ㄴ','ㅁ','ㅅ','ㅇ','·','ㅡ','ㅣ','ㅏ','ㅓ','ㅗ','ㅜ','ㅎ','ㅈ','ㄷ','ㄹ'];
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  (function buildIntro() {
+    const burst = document.getElementById('burst');
+    for (let k = 0; k < 48; k++) {
+      const s = document.createElement('span');
+      s.textContent = JAMO[k % JAMO.length];
+      const ang = rand(0, Math.PI * 2), dist = rand(45, 75);
+      s.style.setProperty('--x', `${Math.cos(ang) * dist}vw`);
+      s.style.setProperty('--y', `${Math.sin(ang) * dist}vh`);
+      s.style.setProperty('--r', `${rand(-180, 180)}deg`);
+      s.style.setProperty('--s', `${rand(2, 6)}vmin`);
+      s.style.setProperty('--d', `${rand(0, 0.35)}s`);
+      burst.appendChild(s);
+    }
+    const ambient = document.getElementById('ambient');
+    ['ㄱ','ㄴ','ㅁ','ㅅ','ㅇ','·','ㅡ','ㅣ','ㄱ','ㅁ','ㅇ','ㅣ'].forEach((ch, k) => {
+      const s = document.createElement('span');
+      s.textContent = ch;
+      // 가운데 제목 영역을 피해서 가장자리에 배치
+      const left = k % 2 === 0 ? rand(4, 22) : rand(78, 96);
+      s.style.setProperty('--l', `${left}%`);
+      s.style.setProperty('--t', `${rand(8, 88)}%`);
+      s.style.setProperty('--s', `${rand(5, 12)}vmin`);
+      s.style.setProperty('--o', rand(0.08, 0.2).toFixed(2));
+      s.style.setProperty('--dx', `${rand(-3, 3)}vw`);
+      s.style.setProperty('--dy', `${rand(-4, 4)}vh`);
+      s.style.setProperty('--dur', `${rand(5, 9)}s`);
+      s.style.setProperty('--d', `${(k * 0.08).toFixed(2)}s`);
+      ambient.appendChild(s);
+    });
+    intro.querySelectorAll('.c').forEach((c, k) => c.style.setProperty('--i', k));
+  })();
+
+  function playIntro() {
+    intro.classList.remove('play');
+    void intro.offsetWidth; // 애니메이션 다시 시작
+    intro.classList.add('play');
+  }
+
+  function show(n) {
+    const before = i;
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    if (i === 0 && (before !== 0 || !intro.classList.contains('play'))) playIntro();
+    slides.forEach((s, k) => {
+      s.classList.toggle('active', k === i);
+      s.classList.toggle('prev', k < i);
+    });
+    counter.textContent = `${i + 1} / ${slides.length}`;
+    progress.style.width = `${((i + 1) / slides.length) * 100}%`;
+    prevBtn.disabled = i === 0;
+    nextBtn.disabled = i === slides.length - 1;
+  }
+
+  function reveal() { quiz.classList.add('revealed'); }
+
+  // ===== 학생 입장 =====
+  let student = null;
+  const entryForm = document.getElementById('entryForm');
+  const entryMsg = document.getElementById('entryMsg');
+  entryForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const num = parseInt(document.getElementById('stuNum').value, 10);
+    const name = document.getElementById('stuName').value.trim();
+    if (!num || num < 1 || !name) { entryMsg.textContent = '번호와 이름을 모두 넣어 주세요.'; return; }
+    student = { number: num, name };
+    entryForm.classList.add('entered');
+    entryMsg.textContent = `${num}번 ${name}, 환영해요! 오른쪽을 눌러 시작하세요 ▶`;
+    document.getElementById('who').textContent = `${num}번 ${name}`;
+    document.activeElement.blur();
+  });
+
+  // ===== 퀴즈 제출 =====
+  const submitMsg = document.getElementById('submitMsg');
+  let submitted = false;
+  document.querySelectorAll('#choices .choice').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (submitted || !student) return;
+      const answer = btn.dataset.answer;
+      submitted = true;
+      btn.classList.add('mine');
+      document.querySelectorAll('#choices .choice').forEach(b => b.disabled = true);
+      sendAnswer(answer, btn.classList.contains('correct'));
+    });
+  });
+
+  function sendAnswer(answer, correct) {
+    const payload = {
+      number: student.number, name: student.name,
+      quiz: QUIZ_TITLE, answer, correct,
+      clientTime: new Date().toISOString()
+    };
+    if (!SCRIPT_URL) {
+      submitMsg.className = 'submit-msg err';
+      submitMsg.textContent = `‘${answer}’ 선택 (시트 주소가 아직 설정되지 않아 저장되지 않았어요)`;
+      return;
+    }
+    submitMsg.className = 'submit-msg';
+    submitMsg.textContent = '보내는 중…';
+    // text/plain + no-cors: 브라우저 사전 요청 없이 Apps Script로 보내는 방식
+    fetch(SCRIPT_URL, {
+      method: 'POST', mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    }).then(() => {
+      submitMsg.className = 'submit-msg ok';
+      submitMsg.textContent = `‘${answer}’ 제출 완료! 정답 공개를 기다려요`;
+    }).catch(() => {
+      submitted = false;
+      document.querySelectorAll('#choices .choice').forEach(b => { b.disabled = false; b.classList.remove('mine'); });
+      submitMsg.className = 'submit-msg err';
+      submitMsg.textContent = '전송 실패! 인터넷 연결을 확인하고 다시 눌러 주세요.';
+    });
+  }
+
+  function next() {
+    // 입장 전에는 첫 장에서 넘어가지 않음
+    if (!student) { document.getElementById('stuNum').focus(); entryMsg.textContent = '번호와 이름을 넣고 입장해 주세요.'; return; }
+    // 퀴즈 화면에서 '다음'을 누르면 정답 공개
+    if (slides[i] === quiz && !quiz.classList.contains('revealed')) { reveal(); return; }
+    show(i + 1);
+  }
+  function prev() {
+    if (slides[i] === quiz && quiz.classList.contains('revealed')) { quiz.classList.remove('revealed'); return; }
+    show(i - 1);
+  }
+
+  prevBtn.addEventListener('click', prev);
+  nextBtn.addEventListener('click', next);
+  document.getElementById('revealBtn').addEventListener('click', e => { e.stopPropagation(); reveal(); });
+  document.getElementById('fsBtn').addEventListener('click', () => {
+    try {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    } catch (e) {}
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return; // 이름 입력 중에는 슬라이드 단축키 끔
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') show(0);
+    else if ((e.key === 'r' || e.key === 'R') && i === 0) playIntro();
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key === 'f' || e.key === 'F') document.getElementById('fsBtn').click();
+  });
+
+  // 화면 아무 곳이나 클릭: 오른쪽 2/3는 다음, 왼쪽 1/3은 이전
+  document.getElementById('deck').addEventListener('click', e => {
+    if (e.target.closest('.entry, .choices, button, input')) return;
+    if (e.clientX < window.innerWidth / 3) prev(); else next();
+  });
+
+  // 마우스를 움직이지 않으면 하단 바 숨김
+  let hideTimer;
+  function wake() {
+    bar.classList.remove('hide');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => bar.classList.add('hide'), 3000);
+  }
+  document.addEventListener('mousemove', wake);
+  wake();
+
+  show(0);
+</script>
+</body>
+</html>
